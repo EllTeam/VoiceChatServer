@@ -10,10 +10,15 @@ const server = http.createServer((req, res) => {
 
 const wss = new WebSocket.Server({ server });
 
-wss.on('connection', (ws) => {
+wss.on('connection', (ws, req) => {
+  // Läs av rummet från URL:en, t.ex. wss://://
+  const url = new URL(req.url, `http://${req.headers.host}`);
+  ws.room = url.searchParams.get('room') || 'global';
+
   ws.on('message', (data, isBinary) => {
+    // Skicka ljudet vidare BARA till spelare i samma rum
     wss.clients.forEach((client) => {
-      if (client !== ws && client.readyState === WebSocket.OPEN) {
+      if (client !== ws && client.readyState === WebSocket.OPEN && client.room === ws.room) {
         client.send(data, { binary: isBinary });
       }
     });
